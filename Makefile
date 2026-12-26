@@ -53,6 +53,7 @@ FilzaApplySandboxExt_LDFLAGS += -lcompression
 
 # --- Flags ---
 FilzaApplySandboxExt_CFLAGS = -I$(PWD) -I$(PWD)/compat -I$(PWD)/XPF/src -I$(PWD)/XPF/external/ChOma/include \
+    -DFILZA_LOCAL_BUILD \
     -Wno-unused-function -Wno-unused-variable -Wno-unused-but-set-variable \
     -Wno-incompatible-pointer-types -Wno-incompatible-pointer-types-discards-qualifiers \
     -Wno-deprecated-declarations -Wno-nonportable-include-path -Wno-format
