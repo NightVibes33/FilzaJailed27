@@ -15,3 +15,7 @@ Supported All iPhone 11 to iPhone Duo on iOS 27.0-27.2.1 (MTE device supported!)
 # License
 FilzaJailed27 is licensed under the GNU General Public License v3.0, see [LICENSE](LICENSE).
 Bundled third-party code keeps its own license: XPF and ChOma (`XPF/`), libgrabkernel2 and partial (`terminus/third_party/`, MIT), Terminus (`terminus/`, GPL-3.0).
+
+## iPhone 16 / iOS 27.0.1
+
+Adds the exact runtime profile for `iPhone17,3` on build `24A446` (iOS 27.0.1), including the subtype-9 ANE read carrier and the H18 zero carrier used by the validated kernel-I/O path. This is an exact device/build profile; other devices and builds still require their own matching profile.
