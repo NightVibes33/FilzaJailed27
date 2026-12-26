@@ -8,7 +8,8 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    # GitHub's current iOS 27 image is Xcode 27 on macOS 26 ARM64.
+    runs-on: xcode-27
     steps:
       - name: Check out patched source
         uses: actions/checkout@v4
