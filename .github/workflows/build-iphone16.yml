@@ -1,5 +1,8 @@
 name: Build Filza iPhone 16 IPA
 
+permissions:
+  contents: write
+
 on:
   push:
     branches:
@@ -53,6 +56,31 @@ jobs:
           /usr/bin/zip -qry9 FilzaJailed27-iPhone16-iOS27.0.1.ipa -r ipa/Payload
           unzip -tq FilzaJailed27-iPhone16-iOS27.0.1.ipa
           shasum -a 256 FilzaJailed27-iPhone16-iOS27.0.1.ipa
+
+
+      - name: Publish the verified IPA to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: v5.0.1-iphone16-ios27.0.1
+        run: |
+          set -euo pipefail
+          NOTES="$RUNNER_TEMP/filza-release-notes.md"
+          cat > "$NOTES" <<'EOF'
+          ## FilzaJailed27 iPhone 16 / iOS 27.0.1
+
+          - Device: iPhone 16 (`iPhone17,3`)
+          - iOS build: `24A446` (iOS 27.0.1)
+          - Filza version: `5.0.1`, build `8`
+          - Install with SideStore or another compatible sideloading signer.
+
+          Verified on-device: applying/creating a text file, editing and saving it, then deleting it from Filza.
+          EOF
+
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists; leaving it unchanged."
+          else
+            gh release create "$RELEASE_TAG"               FilzaJailed27-iPhone16-iOS27.0.1.ipa               --repo "$GITHUB_REPOSITORY"               --target "$GITHUB_SHA"               --title "FilzaJailed27 — iPhone 16 / iOS 27.0.1"               --notes-file "$NOTES"
+          fi
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
