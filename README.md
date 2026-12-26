@@ -1,7 +1,7 @@
 # FilzaJailed27
 Filza Jailed 27, support iOS 17.0-26.0.1 (except 18.7.2-18.7.7, A12-A18 Pro) and iOS 27.0-27.2.1 (A13-A20 Pro). This repo open source the tweak inject into the Filza iPA (5.0.1)
 
-Supported All iPhone 11 to iPhone Duo on iOS 27.0-27.2.1 (MTE device supported!), using Filza 5.0.1
+Supported All iPhone 11 to iPhone Duo on iOS 27.0-27.2.1 (MTE device supported!), using Filza 5.0.1. iPhone 16 (`iPhone17,3`) on iOS 27.0.1 (`24A446`) has an exact target profile.
 
 # Credit
 - Thanks to [Duy Tran](https://github.com/khanhduytran0) for the sandbox hook token
