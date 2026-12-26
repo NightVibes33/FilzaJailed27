@@ -38,7 +38,8 @@ FilzaApplySandboxExt_FILES += $(TERMINUS_OBJC) \
 TERMINUS_INCLUDES = -I$(PWD)/terminus/krw -I$(PWD)/terminus/kaslr -I$(PWD)/terminus/kpf \
     -I$(PWD)/terminus/third_party/libgrabkernel2/include \
     -I$(PWD)/terminus/third_party/partial/include \
-    -Dgrab_kernelcache=terminus_grab_kernelcache
+    -Dgrab_kernelcache=terminus_grab_kernelcache \
+    -DFILZA_LOCAL_BUILD
 # Terminus is written for ARC; the rest of the tweak is not.
 $(foreach f,$(TERMINUS_OBJC),$(eval $(f)_CFLAGS = -fobjc-arc $(TERMINUS_INCLUDES)))
 terminus/kaslr/kaslr_slide.c_CFLAGS = $(TERMINUS_INCLUDES)
