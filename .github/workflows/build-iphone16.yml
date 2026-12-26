@@ -56,8 +56,10 @@ jobs:
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep --verbose=2 "$APP"
           test -f "$APP/Frameworks/FilzaApplySandboxExt.dylib"
-          /usr/bin/zip -qry9 FilzaJailed27-iPhone16-iOS27.0.1.ipa -r ipa/Payload
+          # An IPA must have Payload/ at the archive root, not ipa/Payload/.
+          (cd ipa && /usr/bin/zip -qry9 ../FilzaJailed27-iPhone16-iOS27.0.1.ipa -r Payload)
           unzip -tq FilzaJailed27-iPhone16-iOS27.0.1.ipa
+          unzip -Z1 FilzaJailed27-iPhone16-iOS27.0.1.ipa | grep -Eq '^Payload/[^/]+\.app/'
           shasum -a 256 FilzaJailed27-iPhone16-iOS27.0.1.ipa
 
       - name: Upload IPA
