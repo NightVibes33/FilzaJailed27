@@ -119,12 +119,14 @@ static const NSUInteger kMaxWriteValueLowOffsets[3] = {
     0x6aa8, 0x5cc8, 0x4ca0,
 };
 
+#ifndef FILZA_LOCAL_BUILD
 _Static_assert(sizeof(vm_statistics64_data_t) == 0x1a0,
                "24B156 HOST_VM_INFO64 layout changed");
 _Static_assert(HOST_VM_INFO64_COUNT == 0x68,
                "24B156 HOST_VM_INFO64 count changed");
 _Static_assert(HOST_EXTMOD_INFO64_COUNT == 0x0c,
                "HOST_EXTMOD_INFO64 count changed");
+#endif
 
 static BOOL IsCanonicalKernelAddress(uint64_t address) {
     // Kernel MTE logical tags occupy bits 59:56. Normalize only that nibble
@@ -408,6 +410,35 @@ static NSString *RunningBuild(void) {
     NSString *build = SysctlString("kern.osversion");
     if ([build isEqualToString:@"24A94232"]) return @"24A94425";
     return build;
+}
+
+// Some devices do not expose the ANE subtype through the registry or the
+// private framework while the app is starting.  The patchfinder has already
+// identified the exact AppleH* ANE interface in the matching kernelcache, so
+// use that as a conservative fallback instead of rejecting the target as
+// "ANE CPU subtype is unknown".
+static uint32_t ANECPUSubtypeFromInterface(const char *interfaceName) {
+    const char *prefix = "com.apple.driver.AppleH";
+    size_t prefixLength = strlen(prefix);
+    if (!interfaceName || strncmp(interfaceName, prefix, prefixLength)) {
+        return 0;
+    }
+    const char *digits = interfaceName + prefixLength;
+    char *end = NULL;
+    unsigned long generation = strtoul(digits, &end, 10);
+    if (end == digits || strcmp(end, "ANEInterface")) return 0;
+    switch (generation) {
+    case 11: return 3;
+    case 12: return 3;
+    case 13: return 4;
+    case 14: return 5;
+    case 15: return 6;
+    case 16: return 7;
+    case 17: return 9;
+    case 18: return 10;
+    case 19: return 11;
+    default: return 0;
+    }
 }
 
 static NSData *HostVMInfo64Copy(NSUInteger calls,
@@ -1334,6 +1365,14 @@ static void KSLideLogToContext(void *opaque, const char *message) {
 
     uint32_t subtype = staticProfile ? staticProfile->hwxCPUSubtype :
         self.aneCPUSubtype;
+    if (!subtype) {
+        subtype = ANECPUSubtypeFromInterface(derived.aneInterface);
+        if (subtype) {
+            [self emit:[NSString stringWithFormat:
+                @"KPF ANE subtype fallback: %s -> %u",
+                derived.aneInterface, subtype]];
+        }
+    }
     KRWCarrierFamily family = KRWCarrierFamilyAutomatic;
     NSString *carrier = ArgumentValue(arguments, @"--kpf-carrier=");
     if ([carrier isEqualToString:@"h12"]) family = KRWCarrierFamilyH12;

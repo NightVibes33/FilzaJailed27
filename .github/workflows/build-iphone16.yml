@@ -1,0 +1,90 @@
+name: Build Filza iPhone 16 IPA
+
+on:
+  push:
+    branches:
+      - main
+      - support/iphone16-ios27.0.1
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26-intel
+    steps:
+      - name: Check out patched source
+        uses: actions/checkout@v4
+
+      - name: Set up Theos
+        uses: beerpiss/theos-action@v1
+        with:
+          theos-ref: master
+          theos-sdks-ref: master
+
+      - name: Build the patched tweak
+        env:
+          THEOS: ${{ github.workspace }}/theos
+        run: |
+          make clean
+          test "$(shasum -a 256 terminus/resources/read_s9_template.hwx | awk '{print $1}')" = "87ded250e2962d0ca0831c8c9eb0a189481e6522b9f509feba7fcc4625a0ad91"
+          test "$(shasum -a 256 terminus/resources/zero_s9_h18_template.hwx | awk '{print $1}')" = "f47201b1cd41ebaa054c83a67688a7b49670194b7fd34c2721673653a415dd6f"
+          make FINALPACKAGE=1
+          DYLIB=$(find .theos -type f -name 'FilzaApplySandboxExt.dylib' -print -quit)
+          test -n "$DYLIB"
+          cp "$DYLIB" FilzaApplySandboxExt.dylib
+
+      - name: Package with the upstream Filza layout
+        env:
+          BASE_IPA_URL: https://github.com/34306/FilzaJailed27/releases/download/3.3/FilzaJailed27.ipa
+        run: |
+          curl --fail --location --retry 3 "$BASE_IPA_URL" -o Filza-base.ipa
+          mkdir ipa
+          unzip -q Filza-base.ipa -d ipa
+          APP=$(find ipa/Payload -maxdepth 1 -type d -name '*.app' -print -quit)
+          test -n "$APP"
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          test "$EXECUTABLE" = Filza
+          test -f "$APP/Frameworks/FilzaApplySandboxExt.dylib"
+          grep -a -q '@executable_path/Frameworks/FilzaApplySandboxExt.dylib' "$APP/$EXECUTABLE"
+          cp FilzaApplySandboxExt.dylib "$APP/Frameworks/FilzaApplySandboxExt.dylib"
+          chmod 755 "$APP/Frameworks/FilzaApplySandboxExt.dylib"
+
+          # The upstream IPA already contains the load command and uses the
+          # Frameworks/ location. Only the patched dylib is replaced here.
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --verbose=2 "$APP"
+          test -f "$APP/Frameworks/FilzaApplySandboxExt.dylib"
+          /usr/bin/zip -qry9 FilzaJailed27-iPhone16-iOS27.0.1.ipa -r ipa/Payload
+          unzip -tq FilzaJailed27-iPhone16-iOS27.0.1.ipa
+          shasum -a 256 FilzaJailed27-iPhone16-iOS27.0.1.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: FilzaJailed27-iPhone16-iOS27.0.1
+          path: FilzaJailed27-iPhone16-iOS27.0.1.ipa
+          if-no-files-found: error
+
+      - name: Publish iPhone 16 release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: filza-ios27.0.1-iphone16
+          name: FilzaJailed27 iOS 27.0.1 — iPhone 16
+          target_commitish: ${{ github.sha }}
+          body: |
+            FilzaJailed27 5.0.1 build for iPhone 16 (iPhone17,3) on iOS 27.0.1 (24A446).
+
+            This build uses the runtime-validated Terminus A18/H17 carrier set:
+            - hwx_subtype=9
+            - read_s9_template
+            - zero_s9_h18
+
+            The IPA is unsigned for SideStore installation.
+          files: FilzaJailed27-iPhone16-iOS27.0.1.ipa
+          fail_on_unmatched_files: true
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
